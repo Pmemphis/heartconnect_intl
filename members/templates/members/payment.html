@@ -12,13 +12,13 @@
             <div><p class="font-semibold text-slate-900">One-time earner joining fee</p><p class="mt-1 text-sm text-slate-500">$3.99 converted to KES for M-Pesa</p></div>
             {% if amount_kes %}<p class="text-xl font-bold text-slate-900">KES {{ amount_kes }}</p>{% endif %}
         </div>
-        {% if amount_kes %}
+        {% if amount_kes and payhero_enabled %}
         <form method="post" class="space-y-4">
             {% csrf_token %}
             {% for field in form %}<div><label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-semibold text-slate-700">M-Pesa phone number</label>{{ field }}{% if field.help_text %}<p class="mt-1 text-xs text-slate-500">{{ field.help_text }}</p>{% endif %}{% for error in field.errors %}<p class="mt-1 text-sm text-red-700">{{ error }}</p>{% endfor %}</div>{% endfor %}
             <button type="submit" class="w-full rounded-xl bg-teal-700 px-5 py-3.5 font-bold text-white hover:bg-teal-800 focus:outline-none focus:ring-4 focus:ring-teal-700/20">Send STK Push</button>
         </form>
-        {% else %}<p class="rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-950">M-Pesa is not configured for the joining fee yet. Please contact support.</p>{% endif %}
+        {% else %}<p class="rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-950">M-Pesa through PayHero is not configured for the joining fee yet. Please contact support.</p>{% endif %}
         {% for message in messages %}<p class="my-3 rounded-xl bg-teal-50 p-3 text-sm text-teal-900">{{ message }}</p>{% endfor %}
         <p class="mt-5 text-center text-sm leading-6 text-slate-500">After payment, wait for an email confirming your profile review. You can receive paid service assignments after approval.</p>
         <a href="/" class="mt-5 block text-center text-sm font-semibold text-teal-800 hover:underline">Back to home</a>

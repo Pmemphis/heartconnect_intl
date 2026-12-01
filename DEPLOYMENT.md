@@ -12,11 +12,11 @@ Required base settings:
 - `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` for the Vercel domain and any custom domain.
 - Email SMTP variables to deliver account and assignment notices.
 
-Earner M-Pesa joining fee:
+Earner M-Pesa joining fee through PayHero:
 
-- `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, `MPESA_CALLBACK_URL`, and `MPESA_ENV`.
-- Set `MPESA_TRANSACTION_TYPE=CustomerBuyGoodsOnline` for a Till, or `CustomerPayBillOnline` for a Paybill.
-- Set `PROVIDER_JOINING_FEE_KES` to the KES amount you choose for the $3.99 fee. Daraja STK Push charges integer KES; update this value when your conversion rate changes.
+- `PAYHERO_USERNAME`, `PAYHERO_PASSWORD`, and `PAYHERO_CHANNEL_ID` from PayHero API credentials and the registered payment channel.
+- Set `PROVIDER_JOINING_FEE_KES` to the KES amount you choose for the $3.99 fee; update this value when your conversion rate changes.
+- Configure `https://heartconnect-global.bg5.net/payments/payhero/callback/` in PayHero if required. The app also sends the callback URL with each STK request.
 - Set `PAYOUT_USD_KES_RATE` to the USD-to-KES rate the team will use for M-Pesa and Airtel payouts. The app freezes the rate and rounded KES amount into each payout record when a booking is assigned. PayPal payouts remain in USD.
 
 Foreign customer checkout:

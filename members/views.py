@@ -21,7 +21,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from .forms import ChatMessageForm, ChatReportForm, CustomerRegistrationForm, RegistrationForm, ServiceBookingForm, ServiceMessageForm, StkPushForm
 from .models import Applicant, ChatMessage, ChatReport, Conversation, CustomerProfile, MemberBlock, MpesaPayment, OnlinePayment, ProviderPayout, ServiceBooking, ServiceMessage
-from .mpesa import initiate_stk_push
+from .payhero import get_transaction_status, initiate_stk_push as initiate_payhero_stk_push, is_configured as payhero_is_configured
 from .online_payments import capture_paypal_order, create_paypal_order, create_stripe_checkout
 
 logger = logging.getLogger(__name__)
@@ -89,30 +89,98 @@ def payment(request, user_id):
         amount_kes = int(settings.PROVIDER_JOINING_FEE_KES)
     except (TypeError, ValueError):
         amount_kes = 0
-    if amount_kes < 1:
+    payhero_enabled = payhero_is_configured()
+    if amount_kes < 1 or not payhero_enabled:
         messages.error(request, 'M-Pesa joining payment is not configured yet. Please contact support.')
-        return render(request, 'members/payment.html', {'form': form, 'applicant': applicant, 'amount_kes': None})
+        return render(request, 'members/payment.html', {'form': form, 'applicant': applicant, 'amount_kes': amount_kes or None, 'payhero_enabled': payhero_enabled})
     if request.method == 'POST' and form.is_valid():
         try:
-            result = initiate_stk_push(form.cleaned_data['phone_number'], f'HC{applicant.pk}', amount=amount_kes)
-            checkout_id = result.get('CheckoutRequestID')
-            if not checkout_id:
-                logger.error('Daraja response missing CheckoutRequestID: %s', result)
-                messages.error(request, 'M-Pesa could not start the payment. Please try again shortly.')
-            else:
-                MpesaPayment.objects.create(
-                    applicant=applicant,
-                    phone_number=form.cleaned_data['phone_number'],
-                    amount=amount_kes,
-                    merchant_request_id=result.get('MerchantRequestID', ''),
-                    checkout_request_id=checkout_id,
-                    result_description=result.get('CustomerMessage', 'STK push sent.'),
-                )
-                messages.success(request, f'Check your phone and enter your M-Pesa PIN to pay KES {amount_kes:,}.')
+            payment_record = MpesaPayment.objects.create(
+                applicant=applicant,
+                phone_number=form.cleaned_data['phone_number'],
+                amount=amount_kes,
+                status='initiating',
+            )
+            external_reference = f'HCAPP-{applicant.pk}-{payment_record.pk}'
+            result = initiate_payhero_stk_push(
+                form.cleaned_data['phone_number'], external_reference, amount_kes,
+                request.build_absolute_uri('/payments/payhero/callback/'), applicant.full_name,
+            )
+            payment_record.merchant_request_id = result['reference']
+            payment_record.checkout_request_id = result['CheckoutRequestID']
+            payment_record.status = 'initiated'
+            payment_record.result_description = 'PayHero STK push sent.'
+            payment_record.save(update_fields=['merchant_request_id', 'checkout_request_id', 'status', 'result_description'])
+            messages.success(request, f'Check your phone and enter your M-Pesa PIN to pay KES {amount_kes:,}.')
         except Exception:
-            logger.exception('Could not initiate M-Pesa payment')
+            if 'payment_record' in locals():
+                payment_record.status = 'failed'
+                payment_record.result_description = 'Could not start PayHero STK push.'
+                payment_record.save(update_fields=['status', 'result_description'])
+            logger.exception('Could not initiate PayHero M-Pesa payment')
             messages.error(request, 'Payment could not be started. Please try again later.')
-    return render(request, 'members/payment.html', {'form': form, 'applicant': applicant, 'amount_kes': amount_kes})
+    return render(request, 'members/payment.html', {'form': form, 'applicant': applicant, 'amount_kes': amount_kes, 'payhero_enabled': payhero_enabled})
+
+
+@csrf_exempt
+def payhero_callback(request):
+    if request.method != 'POST':
+        return JsonResponse({'detail': 'POST required'}, status=405)
+    try:
+        body = json.loads(request.body)
+        callback = body['response']
+        payment = MpesaPayment.objects.get(checkout_request_id=callback['CheckoutRequestID'])
+        expected_reference = f'HCAPP-{payment.applicant_id}-{payment.pk}'
+        if callback.get('ExternalReference') != expected_reference:
+            raise ValueError('External reference mismatch')
+    except (ValueError, KeyError, TypeError, MpesaPayment.DoesNotExist):
+        logger.warning('Invalid or unknown PayHero callback')
+        return JsonResponse({'status': True, 'detail': 'Accepted'})
+
+    if payment.status != 'initiated':
+        return JsonResponse({'status': True, 'detail': 'Already processed'})
+
+    try:
+        verified = get_transaction_status(payment.merchant_request_id)
+    except Exception:
+        logger.exception('Could not verify PayHero transaction callback')
+        return JsonResponse({'status': False, 'detail': 'Verification temporarily unavailable'}, status=503)
+    if verified.get('reference') != payment.merchant_request_id:
+        logger.warning('PayHero status lookup returned a different transaction reference')
+        return JsonResponse({'status': True, 'detail': 'Accepted'})
+
+    with transaction.atomic():
+        payment = MpesaPayment.objects.select_for_update().get(pk=payment.pk)
+        if payment.status != 'initiated':
+            return JsonResponse({'status': True, 'detail': 'Already processed'})
+        payment.result_description = str(callback.get('ResultDesc', ''))[:255]
+        if (callback.get('Status') == 'Success' and callback.get('ResultCode') == 0
+                and verified.get('status') == 'SUCCESS'):
+            try:
+                amount = int(callback.get('Amount', 0))
+            except (TypeError, ValueError):
+                amount = 0
+            receipt = str(callback.get('MpesaReceiptNumber', ''))
+            if amount == payment.amount and receipt:
+                payment.status = 'confirmed'
+                payment.receipt_number = receipt[:32]
+                applicant = payment.applicant
+                applicant.is_paid = True
+                applicant.status = 'awaiting_confirmation'
+                applicant.mpesa_receipt = receipt[:32]
+                applicant.save(update_fields=['is_paid', 'status', 'mpesa_receipt'])
+                if applicant.account and applicant.account.email:
+                    send_mail(
+                        'Payment received — awaiting confirmation',
+                        f"Hello {applicant.full_name}, we received your one-time M-Pesa joining payment. Your profile is now awaiting confirmation. We’ll email you when it is approved.",
+                        settings.DEFAULT_FROM_EMAIL, [applicant.account.email], fail_silently=True,
+                    )
+            else:
+                payment.result_description = 'PayHero payment amount or receipt check failed.'
+        elif verified.get('status') == 'FAILED':
+            payment.status = 'failed'
+        payment.save(update_fields=['status', 'receipt_number', 'result_description'])
+    return JsonResponse({'status': True, 'detail': 'Accepted'})
 
 
 @csrf_exempt
