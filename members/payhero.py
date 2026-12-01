@@ -3,6 +3,7 @@ import base64
 import json
 import os
 from urllib.parse import urlencode
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from django.core.exceptions import ImproperlyConfigured
@@ -33,8 +34,30 @@ def _request_json(url, method='GET', payload=None):
         'Content-Type': 'application/json',
         'Accept': 'application/json',
     })
-    with urlopen(request, timeout=25) as response:
-        return json.loads(response.read().decode())
+    try:
+        with urlopen(request, timeout=25) as response:
+            return json.loads(response.read().decode())
+    except HTTPError as exc:
+        # Keep provider diagnostics useful without logging the request (which
+        # contains the payer's phone number) or credentials.
+        try:
+            error_body = json.loads(exc.read().decode('utf-8', errors='replace'))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            error_body = {}
+        details = []
+        for key in ('error', 'error_message', 'message', 'detail', 'error_code'):
+            value = error_body.get(key)
+            if isinstance(value, (str, int, float)) and str(value).strip():
+                details.append(f'{key}: {str(value).strip()[:240]}')
+        invalid_arguments = error_body.get('invalid_arguments')
+        if isinstance(invalid_arguments, list):
+            for item in invalid_arguments[:5]:
+                if isinstance(item, dict):
+                    field = str(item.get('field', 'request'))[:80]
+                    message = str(item.get('message', item.get('tag', 'invalid')))[:160]
+                    details.append(f'{field}: {message}')
+        detail = '; '.join(details) or 'PayHero returned no readable error detail.'
+        raise RuntimeError(f'PayHero returned HTTP {exc.code}: {detail}') from exc
 
 
 def is_configured():
