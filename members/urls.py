@@ -4,8 +4,10 @@ from . import views
 
 urlpatterns = [
     path('', views.home, name='home'),
-    path('register/', views.register, name='register'),
-    path('customer/register/', views.customer_register, name='customer_register'),
+    path('register/', views.signup, name='signup'),
+    path('register/earner/', views.register, name='register'),
+    path('register/customer/', views.customer_register, name='customer_register'),
+    path('customer/register/', views.signup, name='customer_register_entry'),
     path('payment/<int:user_id>/', views.payment, name='payment'),
     path('checkout/<int:payment_id>/', views.checkout_options, name='checkout_options'),
     path('checkout/<int:payment_id>/<str:provider>/', views.checkout_start, name='checkout_start'),

@@ -31,6 +31,12 @@ def home(request):
     return render(request, 'members/index.html')
 
 
+def signup(request):
+    if request.user.is_authenticated:
+        return redirect('account_home')
+    return render(request, 'members/signup.html')
+
+
 def register(request):
     if request.user.is_authenticated:
         return redirect('account_home')
