@@ -33,6 +33,12 @@ Foreign customer checkout:
 - For a lesson, staff add the Google Meet (or other voice/video) URL in the booking before assigning it. The app stores and shares the link; it does not create meetings through the Google API.
 - Bookings and chat schedules use East Africa Time.
 
+## Admin operations and tasks
+
+- Open `/admin/` and sign in with a Django staff or superuser account. The admin manages earners, customers, payments, bookings, payouts, chat reports, and internal operations tasks.
+- Open **Operations tasks** to create tasks, set priority/status/due date, assign a staff member, and optionally link an earner or booking. Newly created tasks record who added them and when they were completed.
+- The first migration that adds operations tasks also creates starter tasks for application review, payment reconciliation, booking assignments, payouts, safety reports, and signup/payment checks.
+
 ## Persistent files and data
 
 Uploaded profile photos use the private Cloudinary storage backend. Set `CLOUDINARY_URL` before accepting registrations. Vercel filesystems are ephemeral; use Neon PostgreSQL for application data and do not use SQLite in production.

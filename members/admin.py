@@ -5,7 +5,7 @@ from django.core.mail import send_mail
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-from .models import Applicant, ChatMessage, ChatReport, Conversation, CustomerProfile, MemberBlock, MpesaPayment, OnlinePayment, ProviderPayout, ServiceBooking, ServiceMessage
+from .models import Applicant, ChatMessage, ChatReport, Conversation, CustomerProfile, MemberBlock, MpesaPayment, OnlinePayment, OperationsTask, ProviderPayout, ServiceBooking, ServiceMessage
 
 @admin.register(Applicant)
 class ApplicantAdmin(admin.ModelAdmin):
@@ -188,3 +188,28 @@ class ChatReportAdmin(admin.ModelAdmin):
 class MemberBlockAdmin(admin.ModelAdmin):
     list_display = ('blocker', 'blocked', 'created_at')
     readonly_fields = ('blocker', 'blocked', 'created_at')
+
+
+@admin.register(OperationsTask)
+class OperationsTaskAdmin(admin.ModelAdmin):
+    list_display = ('title', 'priority', 'status', 'assigned_to', 'due_date', 'related_member', 'related_booking', 'updated_at')
+    list_filter = ('status', 'priority', 'due_date')
+    list_editable = ('priority', 'status')
+    search_fields = ('title', 'description', 'assigned_to__username', 'assigned_to__email', 'related_member__full_name', 'related_booking__customer__full_name')
+    autocomplete_fields = ('assigned_to', 'related_member', 'related_booking')
+    readonly_fields = ('created_by', 'created_at', 'updated_at', 'completed_at')
+    date_hierarchy = 'created_at'
+    fieldsets = (
+        ('Task', {'fields': ('title', 'description', 'status', 'priority', 'due_date', 'assigned_to')}),
+        ('Related records', {'fields': ('related_member', 'related_booking')}),
+        ('History', {'fields': ('created_by', 'created_at', 'updated_at', 'completed_at')}),
+    )
+
+    def save_model(self, request, obj, form, change):
+        if not change and not obj.created_by_id:
+            obj.created_by = request.user
+        if obj.status == 'done':
+            obj.completed_at = obj.completed_at or timezone.now()
+        else:
+            obj.completed_at = None
+        super().save_model(request, obj, form, change)
