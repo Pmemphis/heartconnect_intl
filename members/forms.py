@@ -90,6 +90,15 @@ class RegistrationForm(forms.ModelForm):
         return age
 
 
+class ExistingEarnerProfileForm(RegistrationForm):
+    """Let an authenticated account finish an earner profile without new credentials."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields.pop('email', None)
+        self.fields.pop('password', None)
+
+
 class StkPushForm(forms.Form):
     phone_number = forms.CharField(max_length=12, help_text='Use 07XXXXXXXX or 2547XXXXXXXX.')
 

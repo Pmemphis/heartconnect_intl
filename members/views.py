@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.csrf import csrf_exempt
 
-from .forms import ChatMessageForm, ChatReportForm, CustomerRegistrationForm, RegistrationForm, ServiceBookingForm, ServiceMessageForm, StkPushForm
+from .forms import ChatMessageForm, ChatReportForm, CustomerRegistrationForm, ExistingEarnerProfileForm, RegistrationForm, ServiceBookingForm, ServiceMessageForm, StkPushForm
 from .models import Applicant, ChatMessage, ChatReport, Conversation, CustomerProfile, MemberBlock, MpesaPayment, OnlinePayment, ProviderPayout, ServiceBooking, ServiceMessage
 from .payhero import get_transaction_status, initiate_stk_push as initiate_payhero_stk_push, is_configured as payhero_is_configured
 from .online_payments import capture_paypal_order, create_paypal_order, create_stripe_checkout
@@ -483,7 +483,9 @@ def service_chat(request, booking_id):
 def member_dashboard(request):
     if hasattr(request.user, 'customer_profile'):
         return redirect('customer_dashboard')
-    applicant = get_object_or_404(Applicant, account=request.user)
+    applicant = Applicant.objects.filter(account=request.user).first()
+    if applicant is None:
+        return render(request, 'members/account_unlinked.html')
     if applicant.can_use_app:
         bookings = applicant.service_bookings.select_related('customer').order_by('-created_at')
         payouts = applicant.payouts.select_related('booking').order_by('-created_at')
@@ -496,6 +498,22 @@ def account_home(request):
     if hasattr(request.user, 'customer_profile'):
         return redirect('customer_dashboard')
     return redirect('member_dashboard')
+
+
+@login_required
+def account_setup(request):
+    if hasattr(request.user, 'customer_profile'):
+        return redirect('customer_dashboard')
+    if Applicant.objects.filter(account=request.user).exists():
+        return redirect('member_dashboard')
+    form = ExistingEarnerProfileForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST' and form.is_valid():
+        applicant = form.save(commit=False)
+        applicant.account = request.user
+        applicant.save()
+        messages.success(request, 'Your profile is saved. Complete the joining payment to submit it for review.')
+        return redirect('payment', user_id=applicant.pk)
+    return render(request, 'members/account_setup.html', {'form': form})
 
 
 def _active_member(request):

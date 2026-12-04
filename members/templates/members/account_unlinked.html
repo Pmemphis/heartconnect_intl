@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Finish account setup | HeartConnect Global</title><script src="https://cdn.tailwindcss.com"></script></head>
+<body class="grid min-h-screen place-items-center bg-slate-50 p-4 text-slate-800">
+  <main class="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-lg sm:p-10">
+    <a href="/" class="font-bold text-teal-800">HeartConnect Global</a>
+    <p class="mt-8 text-sm font-bold uppercase tracking-wider text-teal-700">Account setup</p>
+    <h1 class="mt-2 text-2xl font-bold text-slate-900">Finish setting up your account</h1>
+    <p class="mt-3 leading-6 text-slate-600">You’re signed in, but this login doesn’t have a member profile attached yet. If you haven’t submitted an earner profile before, you can complete it now and continue to the joining payment.</p>
+    <a href="{% url 'account_setup' %}" class="mt-6 inline-flex w-full justify-center rounded-xl bg-teal-700 px-6 py-3 font-bold text-white hover:bg-teal-800">Complete earner profile</a>
+    <p class="mt-4 text-sm leading-6 text-slate-500">Already submitted a profile before? Contact support before creating another one so we can reconnect your existing account.</p>
+    <form method="post" action="{% url 'logout' %}" class="mt-6">{% csrf_token %}<button class="text-sm font-semibold text-slate-500 hover:text-slate-800">Log out</button></form>
+  </main>
+</body>
+</html>

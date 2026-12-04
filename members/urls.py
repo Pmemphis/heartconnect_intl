@@ -20,6 +20,7 @@ urlpatterns = [
     path('bookings/<int:booking_id>/chat/', views.service_chat, name='service_chat'),
     path('bookings/<int:booking_id>/complete/', views.complete_booking, name='complete_booking'),
     path('account/home/', views.account_home, name='account_home'),
+    path('account/setup/', views.account_setup, name='account_setup'),
     path('account/', views.member_dashboard, name='member_dashboard'),
     path('community/', views.member_directory, name='member_directory'),
     path('inbox/', views.inbox, name='inbox'),
