@@ -38,6 +38,7 @@ Foreign customer checkout:
 - Open `/admin/` and sign in with a Django staff or superuser account. The admin manages earners, customers, payments, bookings, payouts, chat reports, and internal operations tasks.
 - Open **Operations tasks** to create tasks, set priority/status/due date, assign a staff member, and optionally link an earner or booking. Newly created tasks record who added them and when they were completed.
 - The first migration that adds operations tasks also creates starter tasks for application review, payment reconciliation, booking assignments, payouts, safety reports, and signup/payment checks.
+- To create the first production admin, temporarily add `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_EMAIL`, and `BOOTSTRAP_ADMIN_PASSWORD` as Production environment variables in Vercel, then redeploy. The build creates the superuser after migrations and does not print the password. Once the deployment succeeds, remove those three variables; the account remains in the database. Use a unique username and a strong password, and do not send the password in chat.
 
 ## Persistent files and data
 
