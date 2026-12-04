@@ -88,7 +88,9 @@ def customer_register(request):
 @login_required
 def payment(request, user_id):
     applicant = get_object_or_404(Applicant, id=user_id, account=request.user)
-    if applicant.status != 'payment_pending':
+    # Existing accounts may retain an earlier pre-payment status. Let any
+    # unpaid, non-rejected earner resume checkout rather than forcing signup again.
+    if applicant.is_paid or applicant.status == 'rejected':
         return redirect('member_dashboard')
     form = StkPushForm(request.POST or None)
     try:
