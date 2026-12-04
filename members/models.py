@@ -104,7 +104,8 @@ class ServiceBooking(models.Model):
     SERVICES = [('chat', 'Paid conversation'), ('kiswahili', 'Kiswahili lesson')]
     STATUSES = [
         ('awaiting_payment', 'Awaiting payment'),
-        ('awaiting_assignment', 'Paid, awaiting assignment'),
+        ('awaiting_confirmation', 'Paid, pending confirmation'),
+        ('awaiting_assignment', 'Confirmed, awaiting assignment'),
         ('assigned', 'Assigned'),
         ('completed', 'Completed'),
         ('cancelled', 'Cancelled'),

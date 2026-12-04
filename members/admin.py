@@ -79,6 +79,13 @@ class ServiceBookingAdmin(admin.ModelAdmin):
     list_filter = ('service_type', 'status', 'scheduled_at')
     search_fields = ('customer__full_name', 'provider__full_name')
     readonly_fields = ('customer', 'service_type', 'scheduled_at', 'chat_hours', 'amount_usd', 'payout_usd', 'assigned_at', 'completed_at', 'created_at')
+    actions = ('confirm_paid_bookings',)
+
+    @admin.action(description='Confirm paid bookings (move to awaiting assignment)')
+    def confirm_paid_bookings(self, request, queryset):
+        eligible = queryset.filter(status='awaiting_confirmation', payments__status='paid').distinct()
+        count = eligible.update(status='awaiting_assignment')
+        self.message_user(request, f'{count} paid booking(s) confirmed and ready for assignment.')
 
     def save_model(self, request, obj, form, change):
         if obj.status == 'assigned':

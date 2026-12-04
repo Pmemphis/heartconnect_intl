@@ -298,7 +298,7 @@ def _confirm_online_payment(payment, external_id):
             CustomerProfile.objects.filter(pk=payment.customer_id).update(is_paid=True)
         elif payment.booking_id:
             booking = ServiceBooking.objects.select_for_update().get(pk=payment.booking_id)
-            booking.status = 'awaiting_assignment'
+            booking.status = 'awaiting_confirmation'
             booking.save(update_fields=['status'])
         return payment
 
@@ -320,7 +320,10 @@ def paypal_return(request):
                     messages.error(request, 'We could not verify the payment. Please contact support.')
                     return redirect('customer_dashboard')
                 _confirm_online_payment(payment, order_id)
-                messages.success(request, 'Payment received. Your booking or membership is now active.')
+                if payment.payment_type == 'service_booking':
+                    messages.success(request, 'Payment received. Your booking is pending confirmation by our team.')
+                else:
+                    messages.success(request, 'Payment received. Your membership is now active.')
             else:
                 messages.info(request, 'PayPal has not confirmed this payment yet.')
         except Exception:
@@ -335,7 +338,10 @@ def stripe_return(request):
     session_id = request.GET.get('session_id', '')
     payment = get_object_or_404(OnlinePayment, customer=customer, provider='stripe', external_id=session_id)
     if payment.status == 'paid':
-        messages.success(request, 'Payment received. Your booking or membership is now active.')
+        if payment.payment_type == 'service_booking':
+            messages.success(request, 'Payment received. Your booking is pending confirmation by our team.')
+        else:
+            messages.success(request, 'Payment received. Your membership is now active.')
     else:
         messages.info(request, 'Stripe is confirming your payment. Refresh your account in a moment.')
     return redirect('customer_dashboard')
@@ -404,7 +410,11 @@ def book_service(request, provider_id):
             )
         return redirect('checkout_options', payment_id=payment.pk)
     provider = get_object_or_404(Applicant, pk=provider_id, status='approved', is_paid=True)
-    form = ServiceBookingForm(request.POST or None, provider=provider)
+    form = ServiceBookingForm(
+        request.POST or None,
+        provider=provider,
+        initial={'service_type': request.GET.get('service', '')},
+    )
     if request.method == 'POST' and form.is_valid():
         service = form.cleaned_data['service_type']
         if service == 'chat':
