@@ -144,6 +144,8 @@ EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True') == 'True'
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'HeartConnect Global <no-reply@heartconnectintl.com>')
+SITE_URL = os.environ.get('SITE_URL', 'https://heartconnect-global.bg5.net').rstrip('/')
+GOOGLE_SITE_VERIFICATION = os.environ.get('GOOGLE_SITE_VERIFICATION', '').strip()
 PROVIDER_JOINING_FEE_KES = os.environ.get('PROVIDER_JOINING_FEE_KES', '')
 PAYOUT_USD_KES_RATE = os.environ.get('PAYOUT_USD_KES_RATE', '')
 CUSTOMER_JOINING_FEE_USD = Decimal('8.50')

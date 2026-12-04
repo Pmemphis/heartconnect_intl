@@ -4,6 +4,9 @@ from . import views
 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('robots.txt', views.robots_txt, name='robots_txt'),
+    path('sitemap.xml', views.sitemap_xml, name='sitemap_xml'),
+    path('googlef66272eb13f33e10.html', views.google_site_verification, name='google_site_verification'),
     path('register/', views.signup, name='signup'),
     path('register/earner/', views.register, name='register'),
     path('register/customer/', views.customer_register, name='customer_register'),

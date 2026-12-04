@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import logging
 import time
+from xml.sax.saxutils import escape
 from decimal import Decimal
 from datetime import timedelta
 
@@ -15,6 +16,7 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.csrf import csrf_exempt
@@ -28,7 +30,47 @@ logger = logging.getLogger(__name__)
 
 
 def home(request):
-    return render(request, 'members/index.html')
+    return render(request, 'members/index.html', {
+        'site_url': settings.SITE_URL,
+        'google_site_verification': settings.GOOGLE_SITE_VERIFICATION,
+    })
+
+
+def robots_txt(request):
+    content = '\n'.join([
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /account/',
+        'Disallow: /customer/account/',
+        'Disallow: /admin/',
+        'Disallow: /checkout/',
+        'Disallow: /payment/',
+        'Disallow: /payments/',
+        'Disallow: /bookings/',
+        'Disallow: /chat/',
+        'Disallow: /inbox/',
+        f'Sitemap: {settings.SITE_URL}{reverse("sitemap_xml")}',
+        '',
+    ])
+    return HttpResponse(content, content_type='text/plain; charset=utf-8')
+
+
+def google_site_verification(request):
+    return HttpResponse('google-site-verification: googlef66272eb13f33e10.html', content_type='text/html; charset=utf-8')
+
+
+def sitemap_xml(request):
+    public_paths = ('home', 'signup')
+    urls = ''.join(
+        f'<url><loc>{escape(settings.SITE_URL + reverse(name))}</loc></url>'
+        for name in public_paths
+    )
+    content = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        f'{urls}</urlset>'
+    )
+    return HttpResponse(content, content_type='application/xml; charset=utf-8')
 
 
 def signup(request):

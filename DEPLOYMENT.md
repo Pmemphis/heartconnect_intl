@@ -11,6 +11,19 @@ Required base settings:
 - `SECRET_KEY`, `DEBUG=False`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, and `CLOUDINARY_URL`.
 - `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` for the Vercel domain and any custom domain.
 - Email SMTP variables to deliver account and assignment notices.
+- `SITE_URL=https://heartconnect-global.bg5.net` so canonical links and the sitemap use your public domain.
+- `GOOGLE_SITE_VERIFICATION` is optional until you verify the site with Google Search Console. Set it to the verification token from Google's HTML tag (the `content` value only).
+
+## Google Search visibility
+
+The public homepage includes a page title, description, canonical URL, social sharing metadata, and optional Search Console verification tag. The app also serves `/robots.txt` and `/sitemap.xml`; the sitemap lists public landing and signup pages, while robots.txt excludes account and payment paths.
+
+1. In [Google Search Console](https://search.google.com/search-console), add a **URL prefix** property for `https://heartconnect-global.bg5.net/`.
+2. Choose **HTML file** verification and download the file Google provides. This project serves the supplied file at `/googlef66272eb13f33e10.html` with the matching verification content.
+3. Redeploy the latest production deployment so that file is served from the public site. Then return to Search Console and click **Verify**. The `GOOGLE_SITE_VERIFICATION` environment variable is for the alternative HTML-tag method; it is not needed for this file method.
+4. In Search Console, open **Sitemaps**, submit `sitemap.xml`, and check the status later. You can also use **URL inspection** for the homepage and request indexing.
+
+You can confirm the public endpoints directly at `https://heartconnect-global.bg5.net/robots.txt` and `https://heartconnect-global.bg5.net/sitemap.xml`. Google decides whether and when to index pages; submitting a sitemap does not guarantee inclusion or a particular ranking.
 
 Earner M-Pesa joining fee through PayHero:
 
