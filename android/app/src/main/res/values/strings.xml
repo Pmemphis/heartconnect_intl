@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HeartConnect Global</string>
+    <string name="title_activity_main">HeartConnect Global</string>
+    <string name="package_name">com.heartconnect.global</string>
+    <string name="custom_url_scheme">com.heartconnect.global</string>
+</resources>

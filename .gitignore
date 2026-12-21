@@ -9,3 +9,8 @@ media/
 !.env.example
 .vercel/
 staticfiles/
+node_modules/
+android/local.properties
+android/key.properties
+android/**/*.jks
+android/**/*.keystore

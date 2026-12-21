@@ -5,6 +5,10 @@ from . import views
 urlpatterns = [
     path('', views.home, name='home'),
     path('robots.txt', views.robots_txt, name='robots_txt'),
+    path('manifest.json', views.pwa_manifest, name='pwa_manifest'),
+    path('service-worker.js', views.service_worker, name='service_worker'),
+    path('offline/', views.offline_page, name='offline'),
+    path('android/', views.android_download, name='android_download'),
     path('sitemap.xml', views.sitemap_xml, name='sitemap_xml'),
     path('googlef66272eb13f33e10.html', views.google_site_verification, name='google_site_verification'),
     path('register/', views.signup, name='signup'),

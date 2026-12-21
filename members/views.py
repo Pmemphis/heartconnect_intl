@@ -36,6 +36,44 @@ def home(request):
     })
 
 
+def android_download(request):
+    return render(request, 'members/android_download.html', {
+        'site_url': settings.SITE_URL,
+        'app_version': settings.ANDROID_APP_VERSION,
+        'apk_url': settings.ANDROID_APK_URL,
+        'minimum_android': settings.ANDROID_MIN_VERSION,
+    })
+
+
+def pwa_manifest(request):
+    return JsonResponse({
+        'id': '/', 'name': 'HeartConnect Global', 'short_name': 'HeartConnect',
+        'description': 'Connect across borders through conversation and Kiswahili lessons.',
+        'start_url': '/', 'scope': '/', 'display': 'standalone',
+        'background_color': '#f8faf9', 'theme_color': '#0f766e',
+        'icons': [
+            {'src': '/static/members/pwa/icon.svg', 'sizes': 'any', 'type': 'image/svg+xml', 'purpose': 'any'},
+            {'src': '/static/members/pwa/icon-maskable.svg', 'sizes': 'any', 'type': 'image/svg+xml', 'purpose': 'maskable'},
+        ],
+    }, content_type='application/manifest+json')
+
+
+def service_worker(request):
+    response = HttpResponse("""const CACHE='heartconnect-shell-v1';
+const FALLBACK='/offline/';
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.add(FALLBACK)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',event=>{const req=event.request,url=new URL(req.url);if(req.method!=='GET'||url.origin!==location.origin)return;if(url.pathname.startsWith('/static/')){event.respondWith(caches.match(req).then(hit=>hit||fetch(req).then(res=>{if(res.ok){const copy=res.clone();caches.open(CACHE).then(c=>c.put(req,copy));}return res;})));return;}if(url.pathname==='/offline/'){event.respondWith(caches.match(FALLBACK).then(r=>r||fetch(req)));return;}if(req.mode==='navigate'){event.respondWith(fetch(req).catch(()=>caches.match(FALLBACK)));}});
+""", content_type='application/javascript; charset=utf-8')
+    response['Service-Worker-Allowed'] = '/'
+    response['Cache-Control'] = 'no-cache'
+    return response
+
+
+def offline_page(request):
+    return render(request, 'members/offline.html')
+
+
 def robots_txt(request):
     content = '\n'.join([
         'User-agent: *',

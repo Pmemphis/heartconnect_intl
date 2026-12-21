@@ -1,0 +1,20 @@
+{
+  "name": "heartconnect-global-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Capacitor Android shell for the HeartConnect Global Django service",
+  "scripts": {
+    "android:sync": "cap sync android",
+    "android:open": "cap open android",
+    "android:build:release": "cd android && gradlew.bat assembleRelease",
+    "android:build:bundle": "cd android && gradlew.bat bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "typescript": "^5.8.3"
+  }
+}
